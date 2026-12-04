@@ -139,4 +139,3 @@ void run(const Inputs& in, float* out, float* ws) {
 }
 
 int main() { return harness_main(run); }
-
