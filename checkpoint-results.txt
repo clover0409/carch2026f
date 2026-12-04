@@ -1,0 +1,17 @@
+Verified checkpoint, 2026-12-05
+GPU: NVIDIA GeForce RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GB
+CUDA compiler/runtime: 12.8; driver CUDA support: 13.3
+Build: nvcc -O3 -std=c++17 -arch=sm_120 -lineinfo -Xcompiler /wd4819 -o main.exe main.cu
+
+Official unmodified judge.cuh, three independent runs:
+Baseline 28.231 ms; optimized 3.404 ms; 8.29x; PASS
+Baseline 32.418 ms; optimized 3.690 ms; 8.79x; PASS
+Baseline 28.860 ms; optimized 3.327 ms; 8.68x; PASS
+
+Additional validation: random seeds 7 and 2026, zero X, zero W,
+alternating bias +/-80, small inputs. All 6 cases PASS with two
+workspace/output poisoning patterns. Repeated outputs match exactly.
+All arithmetic FP32. No compute libraries, TF32, FP16 or tensor cores.
+judge.cuh unchanged; original Git blob: 6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a
+Timings depend on laptop operating conditions. No claim of exceeding 12.2x.
+AI assistance disclosed in main.cu.
