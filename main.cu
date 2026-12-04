@@ -87,15 +87,18 @@ __global__ void gate_normalize_sum(const float* __restrict__ Y,
                                     const float* __restrict__ bias,
                                     float* __restrict__ partials) {
     __shared__ float maxima[8];
+    __shared__ float row_denominator;
     const int t = threadIdx.x;
-    float sums[4] = {}, b[4];
-    #pragma unroll
-    for (int q = 0; q < 4; ++q) b[q] = bias[t + q * 256];
+    float sums[4] = {};
+    const float4 bias4 = *reinterpret_cast<const float4*>(bias + t * 4);
+    const float b[4] = {bias4.x, bias4.y, bias4.z, bias4.w};
     for (int row = blockIdx.x * Rows; row < (blockIdx.x + 1) * Rows; ++row) {
+        const float4 input4 = *reinterpret_cast<const float4*>(Y + row * D + t * 4);
+        const float input[4] = {input4.x, input4.y, input4.z, input4.w};
         float values[4], mx = 0.0f;
         #pragma unroll
         for (int q = 0; q < 4; ++q) {
-            float y = Y[row * D + t + q * 256];
+            float y = input[q];
             values[q] = y / (1.0f + expf(-(y + b[q])));
             mx = fmaxf(mx, fabsf(values[q]));
         }
@@ -104,26 +107,38 @@ __global__ void gate_normalize_sum(const float* __restrict__ Y,
         __syncthreads();
         if (t < 32) {
             mx = warp_max(t < 8 ? maxima[t] : 0.0f);
-            if (t == 0) maxima[0] = fmaxf(mx, 1e-12f);
+            if (t == 0) row_denominator = fmaxf(mx, 1e-12f);
         }
         __syncthreads();
-        const float denominator = maxima[0];
+        // Reuse a rounded FP32 reciprocal for four normalizations.
+        const float inverse = 1.0f / row_denominator;
         #pragma unroll
-        for (int q = 0; q < 4; ++q) sums[q] += values[q] / denominator;
-        // Protect the shared denominator from the next row's warp maxima.
-        __syncthreads();
+        for (int q = 0; q < 4; ++q) sums[q] += values[q] * inverse;
+        // The next row writes only maxima[] before its first barrier. That
+        // barrier ensures all threads consumed this denominator before warp 0
+        // replaces it. Keeping the denominator separate avoids a third barrier.
     }
-    #pragma unroll
-    for (int q = 0; q < 4; ++q) partials[blockIdx.x * D + t + q * 256] = sums[q];
+    float4 result;
+    result.x = sums[0]; result.y = sums[1]; result.z = sums[2]; result.w = sums[3];
+    *reinterpret_cast<float4*>(partials + blockIdx.x * D + t * 4) = result;
 }
 
 // Fixed accumulation order, no atomics, and direct assignment to every output.
 __global__ void finish_columns(const float* __restrict__ partials, float* out) {
-    const int col = blockIdx.x * 256 + threadIdx.x;
+    __shared__ float warp_sums[8][32];
+    const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
+    const int col = blockIdx.x * 32 + lane;
     float sum = 0.0f;
     #pragma unroll 8
-    for (int p = 0; p < Parts; ++p) sum += partials[p * D + col];
-    out[col] = sum;
+    for (int p = warp; p < Parts; p += 8) sum += partials[p * D + col];
+    warp_sums[warp][lane] = sum;
+    __syncthreads();
+    if (warp == 0) {
+        sum = 0.0f;
+        #pragma unroll
+        for (int w = 0; w < 8; ++w) sum += warp_sums[w][lane];
+        out[col] = sum;
+    }
 }
 } // namespace optimized
 
@@ -135,7 +150,7 @@ void run(const Inputs& in, float* out, float* ws) {
     float* partials = ws + ND;
     optimized::matmul<<<dim3(D / optimized::BN, N / optimized::BM), optimized::Threads>>>(in.X, in.W, Y);
     optimized::gate_normalize_sum<<<optimized::Parts, 256>>>(Y, in.b, partials);
-    optimized::finish_columns<<<D / 256, 256>>>(partials, out);
+    optimized::finish_columns<<<D / 32, 256>>>(partials, out);
 }
 
 int main() { return harness_main(run); }
