@@ -1,0 +1,31 @@
+Round 2 optimization results, 2026-12-05
+
+GPU: NVIDIA GeForce RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB.
+Compiler: CUDA 12.8.61. Same FP32/no-library constraints as checkpoint.
+judge.cuh unchanged (Git blob 6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a).
+
+Retained changes:
+- float4 loads/stores in the fused gate/normalization/partial-sum kernel.
+- Separate shared denominator removes one of three per-row barriers safely.
+- Reuse one FP32 reciprocal across four normalized values.
+- Final reduction uses 32 blocks and warp partials instead of 4 blocks.
+
+Same-process comparison, alternating old/new execution order, 32 pairs per trial:
+Trial 1: checkpoint 3.971800 ms, new 3.846700 ms, time reduction 3.15%
+Trial 2: checkpoint 4.604500 ms, new 4.459100 ms, time reduction 3.16%
+Trial 3: checkpoint 3.987800 ms, new 3.857200 ms, time reduction 3.27%
+
+Official unmodified harness, each timing a median of 10:
+Trial 1: baseline 28.711 ms, new 3.333 ms, 8.62x, PASS
+Trial 2: baseline 29.932 ms, new 3.169 ms, 9.44x, PASS
+Trial 3: baseline 30.563 ms, new 3.698 ms, 8.26x, PASS
+
+Additional validation: seeds 7/2026, zero X, zero W, bias +/-80, small inputs.
+All six cases passed after two independent output/workspace poisoning patterns.
+Repeated outputs matched exactly. Largest reported relative error about 1.03e-5
+against tolerance 1e-3. No claim of exceeding 12.2x.
+
+Other candidates and the CUDA 13.0 compiler did not give reliable end-to-end
+improvements in controlled comparison and were not adopted.
+
+Source SHA256: 0be39e6225525ca6fc29e13a2630642ff706819d413b1b7684563ce287e47d37
