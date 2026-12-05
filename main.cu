@@ -19,8 +19,9 @@ struct GemmFragment { float a[TM], b[TN]; };
 
 __device__ __forceinline__ GemmFragment load_gemm_fragment(
     const float* A, const float* B, int k, int tr, int tc) {
-    const float4 a0 = *reinterpret_cast<const float4*>(A + k * BM + tr);
-    const float4 a1 = *reinterpret_cast<const float4*>(A + k * BM + tr + 16);
+    const int mask = (k >> 2) * 8;
+    const float4 a0 = *reinterpret_cast<const float4*>(A + k * BM + (tr ^ mask));
+    const float4 a1 = *reinterpret_cast<const float4*>(A + k * BM + ((tr + 16) ^ mask));
     const float4 b0 = *reinterpret_cast<const float4*>(B + k * BN + tc);
     const float4 b1 = *reinterpret_cast<const float4*>(B + k * BN + tc + 32);
     GemmFragment f;
@@ -40,9 +41,11 @@ __device__ __forceinline__ void update_gemm(float (&acc)[TM][TN], const GemmFrag
 }
 
 // Four warps cover a 64x128 output tile. Float4 accesses coalesce and A is
-// transposed in shared memory. Two register fragments overlap the shared
-// reads for k+1 with the independent FP32 FMAs for k.
-__global__ __launch_bounds__(Threads, 2) void matmul(const float* __restrict__ X,
+// transposed and XOR-swizzled in shared memory. The swizzle spreads the
+// transposed stores over all 32 banks while preserving float4 alignment.
+// Two register fragments overlap the shared reads for k+1 with the FP32 FMAs
+// for k. Four resident blocks limit register pressure without spilling.
+__global__ __launch_bounds__(Threads, 4) void matmul(const float* __restrict__ X,
                         const float* __restrict__ W,
                         float* __restrict__ Y) {
     __shared__ __align__(16) float A[BK][BM];
@@ -56,9 +59,10 @@ __global__ __launch_bounds__(Threads, 2) void matmul(const float* __restrict__ X
         #pragma unroll
         for (int q = tid; q < BM * BK / 4; q += Threads) {
             int ar = q / (BK / 4), ak = q % (BK / 4) * 4;
+            int physical_row = ar ^ ((ak >> 2) * 8);
             float4 v = *reinterpret_cast<const float4*>(X + (row0 + ar) * D + base + ak);
-            A[ak][ar] = v.x; A[ak + 1][ar] = v.y;
-            A[ak + 2][ar] = v.z; A[ak + 3][ar] = v.w;
+            A[ak][physical_row] = v.x; A[ak + 1][physical_row] = v.y;
+            A[ak + 2][physical_row] = v.z; A[ak + 3][physical_row] = v.w;
         }
         #pragma unroll
         for (int q = tid; q < BK * BN / 4; q += Threads) {
