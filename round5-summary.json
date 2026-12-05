@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-05",
+  "revision": "round5",
+  "gpu": "RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB",
+  "computer": "HP OMEN Gaming Laptop 16-ap0xxx",
+  "power_state": {
+    "EffectiveMode": "ded574b5-45a0-4f42-8737-46345c09c238",
+    "BestPerformance": true,
+    "ExternalPower": true,
+    "BatteryPercent": 100,
+    "BatterySaver": false
+  },
+  "gpu_power_limit_watts": 65,
+  "driver_reported_default_power_limit_watts": 80,
+  "driver_default_restore": "Unsupported in current scope; readback unchanged at 65 W",
+  "compiler": "CUDA 12.8.61 -O3 -std=c++17 -arch=sm_120 -lineinfo; no fast-math",
+  "source_sha256": "7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06",
+  "source_git_blob": "98be842e5059527f6b14a83aba4b2ea4d064b8f9",
+  "binary_sha256": "a3c7a40651054fffe5542fa92efa14df8e4720d1552a8202b99ba68794d315ed",
+  "configuration": {
+    "BM": 128,
+    "BN": 128,
+    "BK": 16,
+    "TM": 16,
+    "TN": 8,
+    "threads": 128,
+    "K_pipeline_unroll": 15,
+    "A_layout": "row XOR ((k >> 2) * 8)",
+    "warp_lane_mapping": "tid >> 5; tid & 31",
+    "min_blocks_per_sm": 2,
+    "registers": 217,
+    "shared_bytes": 16384,
+    "spills": 0,
+    "workspace_mib": 68,
+    "kernels": 3
+  },
+  "official_runs": [
+    {
+      "trial": 1,
+      "baseline_ms": 29.581,
+      "optimized_ms": 2.686,
+      "speedup": 11.01,
+      "check": "PASS"
+    },
+    {
+      "trial": 2,
+      "baseline_ms": 29.815,
+      "optimized_ms": 3.184,
+      "speedup": 9.37,
+      "check": "PASS"
+    },
+    {
+      "trial": 3,
+      "baseline_ms": 28.867,
+      "optimized_ms": 2.821,
+      "speedup": 10.23,
+      "check": "PASS"
+    }
+  ],
+  "same_process_32_pair_comparisons": [
+    {
+      "trial": 1,
+      "previous_ms": 3.631,
+      "new_ms": 3.4906,
+      "time_reduction_percent": 3.8667033874965506,
+      "speed_ratio": 1.0402
+    },
+    {
+      "trial": 2,
+      "previous_ms": 3.7533,
+      "new_ms": 3.6008,
+      "time_reduction_percent": 4.063091146457776,
+      "speed_ratio": 1.0424
+    },
+    {
+      "trial": 3,
+      "previous_ms": 4.1063,
+      "new_ms": 3.9339,
+      "time_reduction_percent": 4.198426807588341,
+      "speed_ratio": 1.0438
+    }
+  ],
+  "cuda_event_diagnostics_ms": {
+    "gemm": 2.356288,
+    "fused_tail": 0.204608,
+    "finish": 0.016128,
+    "note": "Diagnostic CUDA event medians, separate from official end-to-end timing"
+  },
+  "validation": "6 cases x 2 output/workspace poison patterns, all PASS, exact repeat equality; largest error 1.026e-5",
+  "validation_log": "results/round5_mapped_validation.txt",
+  "judge_git_blob": "6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a",
+  "previous_source_sha256": "3f942d4da0b043bb79d220585886b91a02fe1b6dccb90fe2299ef136076581bf",
+  "gpu_performance_counters_collected": false,
+  "profiling_status": "Administrator profiler launch returned Windows user-cancelled; no controllable UAC window available",
+  "oem_mode_status": "OMEN launched but activation timed out; no mode changed; closing its process was denied",
+  "rejected": [
+    "BK8/32 tile sweeps: slower",
+    "staggered software prefetch: slower",
+    "full global-tile register prefetch: small gain, no gain when combined with 16x8",
+    "warp-per-row exact FP32 tail: slower",
+    "GEMM gate epilogue: no gain with selected register tile",
+    "full-row fused GEMM: slower",
+    "8x16 register tile: marginal",
+    "96/160/192-row ragged tiles: slower",
+    "partial K unroll and register limit for three blocks: slower",
+    "selective FP32 exp intrinsic: inconsistent benefit, not adopted"
+  ],
+  "selected_math": "FP32 fmaf, expf and regular FP32 division, no global fast-math"
+}
