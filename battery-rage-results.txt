@@ -1,0 +1,29 @@
+Battery + 狂暴模式 + discrete-display benchmark, 2026-12-05
+
+The user selected 狂暴模式. Battery supply, Windows Best Performance,
+and NVIDIA display output were confirmed. Code and binary are unchanged.
+
+Official unchanged harness, each timing a median of 10:
+Trial 1: baseline 225.009 ms; yours 8.692 ms; 25.89x; PASS.
+Trial 2: baseline 70.089 ms; yours 11.347 ms; 6.18x; PASS.
+Trial 3: baseline 72.766 ms; yours 10.812 ms; 6.73x; PASS.
+Median optimized time: 10.812 ms. Median baseline: 72.766 ms.
+Median of separately reported speedup ratios: 6.73x.
+
+The 25.89x first result has a much slower baseline. It is not a stable
+speedup estimate or a new code-optimization gain. The following two runs
+reported 6.18x and 6.73x. All checks passed; max error 9.84e-6 vs 1e-3.
+
+GPU ceilings before each run: 50/25/25 W. After each: 25/25/25 W.
+These are boundary snapshots, not proof of constant power throughout a run.
+The test script did not modify any power, clock, graphics or driver settings.
+
+Previous battery Master-mode median: 14.730 ms; AC Master-mode: 2.437 ms.
+The latest median is lower than the previous battery group, but remains
+4.44 times the AC elapsed time. Separate sessions, platform power policy,
+and fluctuating operating conditions prevent attributing the difference
+solely to the chosen mode. Absolute elapsed time matters more than the
+largest speedup ratio when comparing different power conditions.
+Source SHA256: 7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06
+Source Git blob: 98be842e5059527f6b14a83aba4b2ea4d064b8f9
+Binary SHA256: a3c7a40651054fffe5542fa92efa14df8e4720d1552a8202b99ba68794d315ed
