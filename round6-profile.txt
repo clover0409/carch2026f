@@ -1,0 +1,49 @@
+Nsight Compute checkpoint diagnosis, 2026-12-05
+
+Target: round5 checkpoint, experiments/checkpoint_v6.cu, NOT the final round6.
+Target source SHA256:
+7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06
+GPU: RTX 5070 Laptop, sm_120. Kernel: optimized::matmul.
+Grid 8x128x1; block128. AC Master mode. Nsight Compute2025.3.0.19.
+Both collections used clock-control none and cache-control none. Results
+are descriptive replay observations, not a controlled old/new speed comparison.
+
+Main counter collection (19 passes):
+Duration 2.28 ms; SM frequency2.34 GHz.
+Compute (SM) throughput: 74.70% of sustained peak.
+FMA pipeline utilization based on active cycles: 75.7%.
+DRAM throughput:17.04%; L1/TEX throughput48.62%; L2 throughput25.95%.
+L1 hit rate1.28%; L2 hit rate86.91%.
+One or more eligible warp77.69%; no eligible warp22.31% of issue cycles.
+Active warps per scheduler2.00; eligible warps per scheduler1.25.
+Achieved occupancy16.61%; achieved active warps per SM7.97.
+Register block limit2; shared-memory block limit5; local spill requests0.
+
+Additional periodic warp sampling (interval1024 cycles, aggregated2passes,
+no dropped bytes). These are COUNTS OF SAMPLED WARP STATES, not kernel-time
+percentages or the same denominator as scheduler issue-cycle percentages:
+selected                 70724
+not_selected             44629
+long_scoreboard          21516
+dispatch_stall           16967
+no_instructions           7150
+wait                      5719
+short_scoreboard          4978
+barrier                   4951
+mio_throttle              2382
+lg_throttle                763
+math_pipe_throttle         338
+drain                      174
+branch_resolving           106
+membar, misc, sleeping, tex_throttle:0
+
+Interpretation: FP32 computation is much more heavily used than DRAM
+bandwidth. Register pressure limits resident warps, while sampled stalls
+include global-memory dependencies and instruction dispatch. More occupancy
+or more prefetch is not automatically faster: the measured variants often
+added spills, instruction work or synchronization costs and were rejected.
+No automatic occupancy-based estimated speedup is claimed as achievable.
+
+Sources:
+https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html
+https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/
