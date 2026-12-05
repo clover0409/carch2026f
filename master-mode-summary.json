@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-05",
+  "revision": "round5-master-mode",
+  "code_revision": "round5",
+  "gpu": "RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB",
+  "computer": "HP OMEN Gaming Laptop 16-ap0xxx",
+  "source_sha256": "7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06",
+  "source_git_blob": "98be842e5059527f6b14a83aba4b2ea4d064b8f9",
+  "binary_sha256": "a3c7a40651054fffe5542fa92efa14df8e4720d1552a8202b99ba68794d315ed",
+  "compiler": "CUDA 12.8.61 -O3 -std=c++17 -arch=sm_120 -lineinfo; no fast-math",
+  "configuration": {
+    "BM": 128,
+    "BN": 128,
+    "BK": 16,
+    "TM": 16,
+    "TN": 8,
+    "threads": 128,
+    "K_pipeline_unroll": 15,
+    "A_layout": "row XOR ((k >> 2) * 8)",
+    "warp_lane_mapping": "tid >> 5; tid & 31",
+    "min_blocks_per_sm": 2,
+    "registers": 217,
+    "shared_bytes": 16384,
+    "spills": 0,
+    "workspace_mib": 68,
+    "kernels": 3
+  },
+  "power_state": {
+    "EffectiveMode": "ded574b5-45a0-4f42-8737-46345c09c238",
+    "BestPerformance": true,
+    "ExternalPower": true,
+    "BatteryPercent": 100,
+    "BatterySaver": false
+  },
+  "oem_mode": "Master mode manually enabled by the user; user accepted approximately 105 W",
+  "gpu_ceiling_before_watts": 109.88,
+  "gpu_ceiling_after_watts": 101.88,
+  "power_note": "OEM dynamically adjusts the ceiling. These readings do not describe a fixed 105 W limit or sustained power draw.",
+  "driver_reported_default_power_limit_watts": 80,
+  "official_runs": [
+    {
+      "trial": 1,
+      "baseline_ms": 23.581,
+      "optimized_ms": 2.437,
+      "speedup": 9.68,
+      "check": "PASS"
+    },
+    {
+      "trial": 2,
+      "baseline_ms": 23.685,
+      "optimized_ms": 2.498,
+      "speedup": 9.48,
+      "check": "PASS"
+    },
+    {
+      "trial": 3,
+      "baseline_ms": 24.023,
+      "optimized_ms": 2.436,
+      "speedup": 9.86,
+      "check": "PASS"
+    }
+  ],
+  "optimized_ms_median": 2.437,
+  "baseline_ms_median": 23.685,
+  "speedup_median": 9.68,
+  "previous_65w_optimized_ms_median": 2.821,
+  "historical_time_reduction_percent": 13.612194257355558,
+  "historical_comparison_note": "Same source and binary, separate sessions and operating modes. This is a system-performance-mode observation, not a new code optimization or paired experiment.",
+  "previous_65w_official_runs": [
+    {
+      "trial": 1,
+      "baseline_ms": 29.581,
+      "optimized_ms": 2.686,
+      "speedup": 11.01,
+      "check": "PASS"
+    },
+    {
+      "trial": 2,
+      "baseline_ms": 29.815,
+      "optimized_ms": 3.184,
+      "speedup": 9.37,
+      "check": "PASS"
+    },
+    {
+      "trial": 3,
+      "baseline_ms": 28.867,
+      "optimized_ms": 2.821,
+      "speedup": 10.23,
+      "check": "PASS"
+    }
+  ],
+  "validation": "All three new official runs PASS; code and binary unchanged from round5 with all 12 expanded validation checks passing",
+  "judge_git_blob": "6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a",
+  "gpu_performance_counters_collected": false
+}
