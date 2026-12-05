@@ -1,0 +1,40 @@
+Master-mode benchmark, 2026-12-05
+
+GPU: RTX 5070 Laptop GPU, HP OMEN Gaming Laptop 16-ap0xxx.
+The user manually enabled Master mode and accepted approximately 105 W.
+External AC power and Windows Best Performance were confirmed.
+OEM GPU ceiling readback: 109.88 W before, 101.88 W after the tests.
+The power ceiling changes dynamically; this is not a fixed 105 W setting.
+The driver-reported default is 80 W; a direct 80 W request remains unsupported.
+
+Source and binary are identical to the saved round5 16x8-register implementation.
+No new code optimization was made for this benchmark.
+
+Official unchanged harness, each run reports a median of 10 timings:
+Trial 1: baseline 23.581 ms; yours 2.437 ms; 9.68x; PASS.
+Trial 2: baseline 23.685 ms; yours 2.498 ms; 9.48x; PASS.
+Trial 3: baseline 24.023 ms; yours 2.436 ms; 9.86x; PASS.
+Median optimized time: 2.437 ms.
+Median baseline time: 23.685 ms.
+Median speedup: 9.68x.
+
+Previous 65 W results had median optimized time 2.821 ms and baseline
+29.581 ms. The new optimized median is 13.61% lower. The baseline is also
+faster, which explains why the speedup ratio did not increase.
+These are separate-session measurements of a whole-system mode change,
+not a paired code-change comparison or a guaranteed causal improvement.
+
+Read-only NVML telemetry accompanies each trial in the local CSV files.
+Those samples cover setup, baseline, and optimized execution together;
+median sampled clock must not be treated as the optimized-kernel clock.
+Power sensors update more slowly than these short runs and can report
+transient or cached values. Official elapsed times above are the main result.
+
+All three official checks PASS, largest reported error 9.84e-6 against 1e-3.
+The unchanged source previously passed all 12 expanded poisoning checks.
+The 12.2x target was not reached in these runs.
+
+Source SHA256: 7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06
+Source Git blob: 98be842e5059527f6b14a83aba4b2ea4d064b8f9
+Binary SHA256: a3c7a40651054fffe5542fa92efa14df8e4720d1552a8202b99ba68794d315ed
+judge.cuh Git blob: 6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a
