@@ -1,0 +1,71 @@
+Round 6 verified FP32 CUDA optimization, 2026-12-05
+
+GPU: RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB.
+Power: external AC, Windows Best Performance, user-selected Master mode.
+Discrete display output confirmed. GPU ceiling: 102.03 W before, 104.05 W
+after the final tests. The OEM ceiling varies dynamically.
+Compiler: CUDA 12.8.61, -O3 -std=c++17 -arch=sm_120 -lineinfo, no fast-math.
+
+The user's group discussion suggested GEMM-first tuning, splitting kernels,
+merging outputs and simplification. The checkpoint already has three kernels.
+This round tested split-K, warp/register geometry, output-fusion and row-max
+placement, instruction traversal, operand swapping, and several prefetch paths.
+
+Selected change: declare the 16x8 thread accumulators as float[TN][TM]
+and traverse independent outputs with j outer / i inner. Global/shared layouts,
+each output's K order, FP32 fmaf operands, gate formulas and tail are retained.
+Final compiled GEMM: 231 registers/thread, 16 KiB shared memory, zero spills;
+launch_bounds(128,2). Three kernels, 68 MiB workspace, no extra allocations.
+
+Same-process comparison against experiments/checkpoint_v6.cu (round5):
+128 warmup pairs, then 256 timed pairs per trial, alternating execution order.
+Trial 1: old median 3.050000 ms, new 3.018600 ms;
+         median paired ratio 1.010704, paired time reduction 1.0590%, 185/256 wins.
+Trial 2: old median 3.041200 ms, new 2.979000 ms;
+         median paired ratio 1.012762, paired time reduction 1.2601%, 191/256 wins.
+Trial 3: old median 2.947200 ms, new 2.923900 ms;
+         median paired ratio 1.012842, paired time reduction 1.2679%, 204/256 wins.
+The paired-ratio statistic and ratio of separate medians are different;
+both are retained in round6-summary.json. The paired statistic handles
+operating-condition drift better than comparing isolated best results.
+
+Controls, also 256 timed pairs after 128 warmups:
+Two identical-source clone tests: paired changes -0.0800% and +0.0356%.
+Reversing source inclusion order: reductions 1.2458% and 1.4198%.
+An initial approximately 8% result from a different FMA traversal did not
+repeat and was rejected. It is not the improvement claimed for this revision.
+
+Official unchanged harness, each run reports a median of 10:
+Trial 1: baseline 25.346 ms; new 2.472 ms; 10.25x; PASS.
+Trial 2: baseline 26.064 ms; new 2.612 ms; 9.98x; PASS.
+Trial 3: baseline 25.470 ms; new 2.448 ms; 10.41x; PASS.
+Median of these optimized timings: 2.472 ms. The 12.2x target was not reached.
+Absolute times differ from the sustained paired experiment; compare results
+within their measurement method and power condition.
+
+Validation: seeds 7/2026, zero X, zero W, bias +/-80, and small values.
+All 6 cases x 2 independent output/workspace poison patterns PASS.
+Repeated outputs were identical. Largest normalized error: 1.026e-5,
+against tolerance 1e-3. All three official runs also PASS.
+judge.cuh remains byte-identical to upstream.
+
+Separate final-code CUDA event diagnostics, not official end-to-end times:
+GEMM 2.353728 ms; fused tail 0.200288 ms; finish 0.015616 ms.
+
+Nsight Compute collection succeeded under one-time elevated launches.
+The profiled code was the PREVIOUS round5 checkpoint, before this edit.
+See round6-profile.txt for hardware counters and the exact target source hash.
+Clock/cache control was disabled; no persistent driver, clock, or permission
+setting was changed. Local native .ncu-rep files are retained under results/.
+
+No compute libraries, TF32, FP16, Tensor Cores, reference calls in run(),
+cached answers, CUDA Graphs or approximate math intrinsics are used.
+Sources and OpenAI Codex assistance are disclosed in main.cu.
+
+Build (x64 Native Tools Command Prompt for VS):
+nvcc -O3 -std=c++17 -arch=native -lineinfo -Xcompiler /wd4819 -o main.exe main.cu
+
+Source SHA256 (local build input): dfea8178ac366ff05821b0ce9d17cb9114460130fb1b481fe97eda585e09b63d
+Canonical source Git blob: bfebcfa79f507b7e126f2f1def2054940cc860e4
+Binary SHA256: 59312429e4185a697c55dc3e2bb38a0feda40cb7bcdd77011fe30cc2a1fc80fb
+judge.cuh Git blob: 6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a
