@@ -7,8 +7,8 @@
 #include "judge.cuh"
 
 namespace optimized {
-constexpr int BM = 64, BN = 128, BK = 16;
-constexpr int TM = 8, TN = 8;
+constexpr int BM = 128, BN = 128, BK = 16;
+constexpr int TM = 16, TN = 8;
 constexpr int Threads = 128;
 constexpr int Rows = 16;
 constexpr int Parts = N / Rows;
@@ -20,15 +20,18 @@ struct GemmFragment { float a[TM], b[TN]; };
 __device__ __forceinline__ GemmFragment load_gemm_fragment(
     const float* A, const float* B, int k, int tr, int tc) {
     const int mask = (k >> 2) * 8;
-    const float4 a0 = *reinterpret_cast<const float4*>(A + k * BM + (tr ^ mask));
-    const float4 a1 = *reinterpret_cast<const float4*>(A + k * BM + ((tr + 16) ^ mask));
-    const float4 b0 = *reinterpret_cast<const float4*>(B + k * BN + tc);
-    const float4 b1 = *reinterpret_cast<const float4*>(B + k * BN + tc + 32);
     GemmFragment f;
-    f.a[0] = a0.x; f.a[1] = a0.y; f.a[2] = a0.z; f.a[3] = a0.w;
-    f.a[4] = a1.x; f.a[5] = a1.y; f.a[6] = a1.z; f.a[7] = a1.w;
-    f.b[0] = b0.x; f.b[1] = b0.y; f.b[2] = b0.z; f.b[3] = b0.w;
-    f.b[4] = b1.x; f.b[5] = b1.y; f.b[6] = b1.z; f.b[7] = b1.w;
+    #pragma unroll
+    for (int i = 0; i < TM; i += 4) {
+        const int row = (tr + i / 4 * 16) ^ mask;
+        const float4 v = *reinterpret_cast<const float4*>(A + k * BM + row);
+        f.a[i] = v.x; f.a[i + 1] = v.y; f.a[i + 2] = v.z; f.a[i + 3] = v.w;
+    }
+    #pragma unroll
+    for (int j = 0; j < TN; j += 4) {
+        const float4 v = *reinterpret_cast<const float4*>(B + k * BN + tc + j / 4 * 32);
+        f.b[j] = v.x; f.b[j + 1] = v.y; f.b[j + 2] = v.z; f.b[j + 3] = v.w;
+    }
     return f;
 }
 
@@ -40,19 +43,21 @@ __device__ __forceinline__ void update_gemm(float (&acc)[TM][TN], const GemmFrag
     }
 }
 
-// Four warps cover a 64x128 output tile. Float4 accesses coalesce and A is
+// Four warps cover a 128x128 output tile, with 16x8 outputs per thread.
+// The larger register tile increases reuse of each shared-memory B fragment.
+// Float4 accesses coalesce and A is
 // transposed and XOR-swizzled in shared memory. The swizzle spreads the
 // transposed stores over all 32 banks while preserving float4 alignment.
 // Two register fragments overlap the shared reads for k+1 with the FP32 FMAs
-// for k. Four resident blocks limit register pressure without spilling.
-__global__ __launch_bounds__(Threads, 4) void matmul(const float* __restrict__ X,
+// for k. Two resident blocks allow the larger fragments without spilling.
+__global__ __launch_bounds__(Threads, 2) void matmul(const float* __restrict__ X,
                         const float* __restrict__ W,
                         float* __restrict__ Y) {
     __shared__ __align__(16) float A[BK][BM];
     __shared__ __align__(16) float B[BK][BN];
-    const int tid = threadIdx.x;
-    const int tr = (tid / 32) / (BN / 64) * 32 + (tid % 32) / 8 * 4;
-    const int tc = (tid / 32) % (BN / 64) * 64 + (tid % 8) * 4;
+    const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+    const int tr = (warp / (BN / (TN * 8))) * (TM * 4) + (lane / 8) * 4;
+    const int tc = (warp % (BN / (TN * 8))) * (TN * 8) + (lane % 8) * 4;
     const int row0 = blockIdx.y * BM, col0 = blockIdx.x * BN;
     float acc[TM][TN] = {};
     for (int base = 0; base < D; base += BK) {
