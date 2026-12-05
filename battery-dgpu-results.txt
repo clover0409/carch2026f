@@ -1,0 +1,43 @@
+Battery + Master mode + discrete display benchmark, 2026-12-05
+
+Same round5 source and binary as the preceding AC Master-mode benchmark.
+The user disconnected AC, enabled discrete graphics, and reported Master mode.
+Windows Best Performance was verified before and after each reported run.
+ExternalPower remained false; Battery Saver remained off.
+RTX 5070 drove the internal display at 2560x1600, 240 Hz.
+
+Official unchanged harness, each result is a median of 10 timings:
+Trial 1: baseline 227.158 ms; yours 56.633 ms; 4.01x; PASS.
+Trial 2: baseline 76.740 ms; yours 14.730 ms; 5.21x; PASS.
+Trial 3: baseline 77.164 ms; yours 12.081 ms; 6.39x; PASS.
+Median optimized time: 14.730 ms. Baseline median: 77.164 ms.
+Median of the three separately reported speedup ratios: 5.21x.
+All checks passed; largest reported normalized error 9.95e-6 (limit 1e-3).
+
+The GPU ceiling was 50 W before and 25 W after these tests. A subsequent
+read returned 50 W. These are snapshots, not a continuous power-limit trace.
+The test therefore does not establish a fixed 25 W or 50 W operating mode.
+Sampled temperatures across the trials were 54-57 C.
+Follow-up driver status showed SW Power Cap Active, with software/hardware
+thermal slowdown Not Active. This indicates active power management.
+Battery/platform policy is a likely explanation, but the precise HP firmware
+or NVIDIA feature selecting the temporary 25 W limit has not been identified.
+BatteryBoost affecting CUDA is not established by these logs.
+
+AC Master-mode median was 2.437 ms, so the median here took 6.04 times as long.
+The wide 56.633-to-12.081 ms spread means this is not a stable timing estimate.
+Power supply, Windows overlay, platform budget, display routing and refresh
+rate changed relative to the AC test. Do not attribute the difference solely
+to discrete display mode, or interpret a speedup ratio as absolute speed.
+
+An earlier round5_battery_dgpu group was collected around the user's settings
+change. It is retained locally as transition data and excluded from this table.
+No power, clock, display or driver settings were modified by the test script.
+
+Driver status definitions:
+https://docs.nvidia.com/deploy/nvidia-smi/index.html#clocks-event-reasons
+
+Source SHA256: 7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06
+Source Git blob: 98be842e5059527f6b14a83aba4b2ea4d064b8f9
+Binary SHA256: a3c7a40651054fffe5542fa92efa14df8e4720d1552a8202b99ba68794d315ed
+judge.cuh Git blob: 6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a
