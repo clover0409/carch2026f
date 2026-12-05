@@ -7,22 +7,46 @@
 #include "judge.cuh"
 
 namespace optimized {
-constexpr int BM = 128, BN = 128, BK = 16;
+constexpr int BM = 64, BN = 128, BK = 16;
 constexpr int TM = 8, TN = 8;
-constexpr int Threads = 256;
+constexpr int Threads = 128;
 constexpr int Rows = 16;
 constexpr int Parts = N / Rows;
 static_assert(N % BM == 0 && D % BN == 0 && D % BK == 0 && N % Rows == 0,
               "This implementation targets the fixed assignment dimensions");
 
-// Eight warps cover a 128x128 output tile. Each warp owns 32x64 outputs,
-// divided into four 4x4 register fragments per thread (64 accumulators).
-// Float4 global accesses coalesce. The A tile is transposed in shared memory.
-__global__ void matmul(const float* __restrict__ X,
+struct GemmFragment { float a[TM], b[TN]; };
+
+__device__ __forceinline__ GemmFragment load_gemm_fragment(
+    const float* A, const float* B, int k, int tr, int tc) {
+    const float4 a0 = *reinterpret_cast<const float4*>(A + k * BM + tr);
+    const float4 a1 = *reinterpret_cast<const float4*>(A + k * BM + tr + 16);
+    const float4 b0 = *reinterpret_cast<const float4*>(B + k * BN + tc);
+    const float4 b1 = *reinterpret_cast<const float4*>(B + k * BN + tc + 32);
+    GemmFragment f;
+    f.a[0] = a0.x; f.a[1] = a0.y; f.a[2] = a0.z; f.a[3] = a0.w;
+    f.a[4] = a1.x; f.a[5] = a1.y; f.a[6] = a1.z; f.a[7] = a1.w;
+    f.b[0] = b0.x; f.b[1] = b0.y; f.b[2] = b0.z; f.b[3] = b0.w;
+    f.b[4] = b1.x; f.b[5] = b1.y; f.b[6] = b1.z; f.b[7] = b1.w;
+    return f;
+}
+
+__device__ __forceinline__ void update_gemm(float (&acc)[TM][TN], const GemmFragment& f) {
+    #pragma unroll
+    for (int i = 0; i < TM; ++i) {
+        #pragma unroll
+        for (int j = 0; j < TN; ++j) acc[i][j] = fmaf(f.a[i], f.b[j], acc[i][j]);
+    }
+}
+
+// Four warps cover a 64x128 output tile. Float4 accesses coalesce and A is
+// transposed in shared memory. Two register fragments overlap the shared
+// reads for k+1 with the independent FP32 FMAs for k.
+__global__ __launch_bounds__(Threads, 2) void matmul(const float* __restrict__ X,
                         const float* __restrict__ W,
                         float* __restrict__ Y) {
-    __shared__ float A[BK][BM];
-    __shared__ float B[BK][BN];
+    __shared__ __align__(16) float A[BK][BM];
+    __shared__ __align__(16) float B[BK][BN];
     const int tid = threadIdx.x;
     const int tr = (tid / 32) / (BN / 64) * 32 + (tid % 32) / 8 * 4;
     const int tc = (tid / 32) % (BN / 64) * 64 + (tid % 8) * 4;
@@ -43,19 +67,14 @@ __global__ void matmul(const float* __restrict__ X,
             *reinterpret_cast<float4*>(&B[bk][bc]) = v;
         }
         __syncthreads();
-        #pragma unroll
-        for (int k = 0; k < BK; ++k) {
-            float a[TM], b[TN];
-            #pragma unroll
-            for (int i = 0; i < TM; ++i) a[i] = A[k][tr + i / 4 * 16 + i % 4];
-            #pragma unroll
-            for (int j = 0; j < TN; ++j) b[j] = B[k][tc + j / 4 * 32 + j % 4];
-            #pragma unroll
-            for (int i = 0; i < TM; ++i) {
-                #pragma unroll
-                for (int j = 0; j < TN; ++j) acc[i][j] = fmaf(a[i], b[j], acc[i][j]);
-            }
+        GemmFragment current = load_gemm_fragment(&A[0][0], &B[0][0], 0, tr, tc);
+        #pragma unroll 15
+        for (int k = 0; k < BK - 1; ++k) {
+            const GemmFragment next = load_gemm_fragment(&A[0][0], &B[0][0], k + 1, tr, tc);
+            update_gemm(acc, current);
+            current = next;
         }
+        update_gemm(acc, current);
         // All readers finish before the next tile overwrites shared storage.
         __syncthreads();
     }
