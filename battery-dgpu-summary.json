@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-05",
+  "revision": "round5-battery-master-dgpu",
+  "code_revision": "round5",
+  "gpu": "RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB",
+  "computer": "HP OMEN Gaming Laptop 16-ap0xxx",
+  "source_sha256": "7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06",
+  "source_git_blob": "98be842e5059527f6b14a83aba4b2ea4d064b8f9",
+  "binary_sha256": "a3c7a40651054fffe5542fa92efa14df8e4720d1552a8202b99ba68794d315ed",
+  "compiler": "CUDA 12.8.61 -O3 -std=c++17 -arch=sm_120 -lineinfo; no fast-math",
+  "configuration": {
+    "BM": 128,
+    "BN": 128,
+    "BK": 16,
+    "TM": 16,
+    "TN": 8,
+    "threads": 128,
+    "K_pipeline_unroll": 15,
+    "A_layout": "row XOR ((k >> 2) * 8)",
+    "warp_lane_mapping": "tid >> 5; tid & 31",
+    "min_blocks_per_sm": 2,
+    "registers": 217,
+    "shared_bytes": 16384,
+    "spills": 0,
+    "workspace_mib": 68,
+    "kernels": 3
+  },
+  "power_state_before": {
+    "EffectiveMode": "ded574b5-45a0-4f42-8737-46345c09c238",
+    "BestPerformance": true,
+    "ExternalPower": false,
+    "BatteryPercent": 90,
+    "BatterySaver": false
+  },
+  "power_state_after": {
+    "EffectiveMode": "ded574b5-45a0-4f42-8737-46345c09c238",
+    "BestPerformance": true,
+    "ExternalPower": false,
+    "BatteryPercent": 90,
+    "BatterySaver": false
+  },
+  "oem_mode": "Master mode reported enabled by user",
+  "display": {
+    "gpu": "RTX 5070 Laptop GPU",
+    "discrete_display_active": true,
+    "width": 2560,
+    "height": 1600,
+    "refresh_hz": 240
+  },
+  "gpu_ceiling_before_watts": 50.0,
+  "gpu_ceiling_after_watts": 25.0,
+  "gpu_ceiling_followup_watts": 50.0,
+  "power_stability": "Not stable: ceiling changed from 50 to 25 W across the test, and was subsequently observed at 50 W. These snapshots do not establish a fixed limit or exact change time.",
+  "diagnostic_observations": "Software power capping Active; hardware and software thermal slowdown Not Active; sampled GPU temperatures 54-57 C.",
+  "diagnostic_inference": "Battery/platform power policy is a likely cause; these logs do not identify the precise HP firmware or driver feature, or establish that BatteryBoost affected CUDA.",
+  "official_runs": [
+    {
+      "trial": 1,
+      "baseline_ms": 227.158,
+      "optimized_ms": 56.633,
+      "speedup": 4.01,
+      "check": "PASS"
+    },
+    {
+      "trial": 2,
+      "baseline_ms": 76.74,
+      "optimized_ms": 14.73,
+      "speedup": 5.21,
+      "check": "PASS"
+    },
+    {
+      "trial": 3,
+      "baseline_ms": 77.164,
+      "optimized_ms": 12.081,
+      "speedup": 6.39,
+      "check": "PASS"
+    }
+  ],
+  "optimized_ms_median": 14.73,
+  "baseline_ms_median": 77.164,
+  "per_trial_speedup_median": 5.21,
+  "previous_ac_master_optimized_ms_median": 2.437,
+  "observed_time_ratio_to_ac": 6.044316782929832,
+  "comparison_note": "Supply, platform budget, graphics routing, refresh rate and Windows power state differ. The GPU ceiling also varied. This is not an isolated test of discrete display mode.",
+  "earlier_transition_group": "round5_battery_dgpu_official_1..3 retained separately and excluded from these statistics",
+  "validation": "Three official checks PASS, largest error 9.95e-6; unchanged source previously passed all 12 expanded validation checks",
+  "judge_git_blob": "6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a",
+  "gpu_performance_counters_collected": false
+}
