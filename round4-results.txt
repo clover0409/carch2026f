@@ -1,0 +1,53 @@
+Round 4 verified CUDA optimization, 2026-12-05
+
+GPU: RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB.
+Power: external AC connected, Windows Best Performance confirmed.
+Compiler: CUDA 12.8.61, -O3 -std=c++17 -arch=sm_120 -lineinfo, no fast-math.
+
+Change: XOR-swizzle the transposed shared A tile by row ^ ((k >> 2) * 8).
+This preserves float4 alignment and distributes the cooperative A stores
+across 32 shared-memory banks. launch_bounds(128,4) controls register use.
+The existing shared-to-register pipeline and tail kernels are retained.
+Final compiled GEMM: 125 registers/thread, 12 KiB shared memory, zero spills.
+Workspace: 68 MiB. Three kernels. All arithmetic remains FP32.
+
+Controlled comparison: same process, alternating old/new execution order,
+32 pairs per trial. Previous source: experiments/checkpoint_v4.cu (round3).
+Trial 1: old 3.890600 ms, new 3.738400 ms, time reduction 3.91%.
+Trial 2: old 4.362600 ms, new 4.271600 ms, time reduction 2.09%.
+Trial 3: old 4.574700 ms, new 4.397800 ms, time reduction 3.87%.
+
+Official unchanged harness, each timing a median of 10:
+Trial 1: baseline 31.043 ms, new 2.930 ms, 10.60x, PASS.
+Trial 2: baseline 29.967 ms, new 3.308 ms, 9.06x, PASS.
+Trial 3: baseline 29.311 ms, new 3.437 ms, 8.53x, PASS.
+Median of the three optimized timings: 3.308 ms.
+The 12.2x target has not been reached consistently. Laptop conditions
+substantially affect absolute timings; use the paired tests for this change.
+
+Validation: seeds 7/2026, zero X, zero W, bias +/-80, small values.
+All 6 cases passed both independent output/workspace poison patterns.
+Repeated outputs were identical; largest normalized error 1.026e-5
+against tolerance 1e-3. The official harness also passed all three runs.
+judge.cuh is byte-identical to upstream.
+
+Separate CUDA event diagnostics (not official end-to-end timings):
+GEMM 2.381696 ms; fused tail 0.204992 ms; finish 0.016960 ms.
+No GPU performance counters were collected: the one-time administrator
+launch was cancelled by Windows/UAC. No all-users counter access was enabled.
+
+Other candidates tested: cp.async double buffering, alternative warp tiles,
+partial A/B register prefetch, shared A padding, and alternative reader
+addresses. None demonstrated a consistent advantage over the selected layout.
+
+No compute libraries, TF32, FP16, Tensor Cores, reference calls in run(),
+cached answers, CUDA Graphs, or approximate math intrinsics are used.
+Sources and OpenAI Codex assistance are disclosed in main.cu.
+
+Build (x64 Native Tools Command Prompt for VS):
+nvcc -O3 -std=c++17 -arch=native -lineinfo -Xcompiler /wd4819 -o main.exe main.cu
+
+Source SHA256: 3f942d4da0b043bb79d220585886b91a02fe1b6dccb90fe2299ef136076581bf
+Source Git blob: 803f5a71d3b6e23593f5be623224a7a8dda406d7
+Binary SHA256: 9858a6a210eb1fcad61a7cdbd2b300da4d4b60a6b8722a90f065b99e4954d55c
+judge.cuh Git blob: 6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a
