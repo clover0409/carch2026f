@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-05",
+  "revision": "round5-battery-rage-dgpu",
+  "code_revision": "round5",
+  "gpu": "RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB",
+  "computer": "HP OMEN Gaming Laptop 16-ap0xxx",
+  "source_sha256": "7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06",
+  "source_git_blob": "98be842e5059527f6b14a83aba4b2ea4d064b8f9",
+  "binary_sha256": "a3c7a40651054fffe5542fa92efa14df8e4720d1552a8202b99ba68794d315ed",
+  "compiler": "CUDA 12.8.61 -O3 -std=c++17 -arch=sm_120 -lineinfo; no fast-math",
+  "configuration": {
+    "BM": 128,
+    "BN": 128,
+    "BK": 16,
+    "TM": 16,
+    "TN": 8,
+    "threads": 128,
+    "K_pipeline_unroll": 15,
+    "A_layout": "row XOR ((k >> 2) * 8)",
+    "warp_lane_mapping": "tid >> 5; tid & 31",
+    "min_blocks_per_sm": 2,
+    "registers": 217,
+    "shared_bytes": 16384,
+    "spills": 0,
+    "workspace_mib": 68,
+    "kernels": 3
+  },
+  "oem_mode": "狂暴模式, reported enabled by user",
+  "power_state_before": {
+    "EffectiveMode": "ded574b5-45a0-4f42-8737-46345c09c238",
+    "BestPerformance": true,
+    "ExternalPower": false,
+    "BatteryPercent": 77,
+    "BatterySaver": false
+  },
+  "power_state_after": {
+    "EffectiveMode": "ded574b5-45a0-4f42-8737-46345c09c238",
+    "BestPerformance": true,
+    "ExternalPower": false,
+    "BatteryPercent": 76,
+    "BatterySaver": false
+  },
+  "discrete_display_active": true,
+  "official_runs": [
+    {
+      "trial": 1,
+      "baseline_ms": 225.009,
+      "optimized_ms": 8.692,
+      "speedup": 25.89,
+      "check": "PASS",
+      "gpu_ceiling_before_watts": 50.0,
+      "gpu_ceiling_after_watts": 25.0
+    },
+    {
+      "trial": 2,
+      "baseline_ms": 70.089,
+      "optimized_ms": 11.347,
+      "speedup": 6.18,
+      "check": "PASS",
+      "gpu_ceiling_before_watts": 25.0,
+      "gpu_ceiling_after_watts": 25.0
+    },
+    {
+      "trial": 3,
+      "baseline_ms": 72.766,
+      "optimized_ms": 10.812,
+      "speedup": 6.73,
+      "check": "PASS",
+      "gpu_ceiling_before_watts": 25.0,
+      "gpu_ceiling_after_watts": 25.0
+    }
+  ],
+  "optimized_ms_median": 10.812,
+  "baseline_ms_median": 72.766,
+  "per_trial_speedup_median": 6.73,
+  "speedup_note": "First trial 25.89x used a much slower 225.009 ms baseline; do not present that result as a stable speedup or a new code optimization.",
+  "previous_battery_master_optimized_ms_median": 14.73,
+  "previous_ac_master_optimized_ms_median": 2.437,
+  "comparison_note": "Separate mode/session observations. Power limits vary; no isolated causal conclusion about the mode or discrete display.",
+  "power_stability": "Before-trial ceilings 50/25/25 W, after-trial ceilings 25/25/25 W. Boundary snapshots do not establish a constant limit throughout a run.",
+  "validation": "Three official runs PASS, max error9.84e-6; unchanged source previously passed 12 expanded validation checks",
+  "judge_git_blob": "6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a"
+}
