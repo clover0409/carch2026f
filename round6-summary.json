@@ -1,0 +1,175 @@
+{
+  "date": "2026-12-05",
+  "revision": "round6",
+  "gpu": "RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB",
+  "computer": "HP OMEN Gaming Laptop 16-ap0xxx",
+  "power_state_before": {
+    "EffectiveMode": "ded574b5-45a0-4f42-8737-46345c09c238",
+    "BestPerformance": true,
+    "ExternalPower": true,
+    "BatteryPercent": 94,
+    "BatterySaver": false
+  },
+  "power_state_after": {
+    "EffectiveMode": "ded574b5-45a0-4f42-8737-46345c09c238",
+    "BestPerformance": true,
+    "ExternalPower": true,
+    "BatteryPercent": 94,
+    "BatterySaver": false
+  },
+  "oem_mode": "Master mode reported enabled by user",
+  "gpu_ceiling_before_watts": 102.03,
+  "gpu_ceiling_after_watts": 104.05,
+  "discrete_display_active": true,
+  "compiler": "CUDA 12.8.61 -O3 -std=c++17 -arch=sm_120 -lineinfo; no fast-math",
+  "source_sha256": "dfea8178ac366ff05821b0ce9d17cb9114460130fb1b481fe97eda585e09b63d",
+  "source_git_blob": "bfebcfa79f507b7e126f2f1def2054940cc860e4",
+  "binary_sha256": "59312429e4185a697c55dc3e2bb38a0feda40cb7bcdd77011fe30cc2a1fc80fb",
+  "configuration": {
+    "BM": 128,
+    "BN": 128,
+    "BK": 16,
+    "TM": 16,
+    "TN": 8,
+    "threads": 128,
+    "K_pipeline_unroll": 15,
+    "A_layout": "row XOR ((k >> 2) * 8)",
+    "accumulator_layout": "float[TN][TM], column-major source declaration",
+    "fma_traversal": "j outer, i inner; same K accumulation order",
+    "min_blocks_per_sm": 2,
+    "registers": 231,
+    "shared_bytes": 16384,
+    "spills": 0,
+    "workspace_mib": 68,
+    "kernels": 3
+  },
+  "official_runs": [
+    {
+      "trial": 1,
+      "baseline_ms": 25.346,
+      "optimized_ms": 2.472,
+      "speedup": 10.25,
+      "check": "PASS"
+    },
+    {
+      "trial": 2,
+      "baseline_ms": 26.064,
+      "optimized_ms": 2.612,
+      "speedup": 9.98,
+      "check": "PASS"
+    },
+    {
+      "trial": 3,
+      "baseline_ms": 25.47,
+      "optimized_ms": 2.448,
+      "speedup": 10.41,
+      "check": "PASS"
+    }
+  ],
+  "optimized_ms_median": 2.472,
+  "official_speedup_median": 10.25,
+  "same_process_256_pair_comparisons": [
+    {
+      "trial": 1,
+      "previous_ms": 3.05,
+      "new_ms": 3.0186,
+      "ratio_of_medians": 1.0104,
+      "median_paired_ratio": 1.010704,
+      "median_paired_time_reduction_percent": 1.059,
+      "candidate_wins": 185,
+      "pairs": 256,
+      "warmup_pairs": 128
+    },
+    {
+      "trial": 2,
+      "previous_ms": 3.0412,
+      "new_ms": 2.979,
+      "ratio_of_medians": 1.0209,
+      "median_paired_ratio": 1.012762,
+      "median_paired_time_reduction_percent": 1.2601,
+      "candidate_wins": 191,
+      "pairs": 256,
+      "warmup_pairs": 128
+    },
+    {
+      "trial": 3,
+      "previous_ms": 2.9472,
+      "new_ms": 2.9239,
+      "ratio_of_medians": 1.008,
+      "median_paired_ratio": 1.012842,
+      "median_paired_time_reduction_percent": 1.2679,
+      "candidate_wins": 204,
+      "pairs": 256,
+      "warmup_pairs": 128
+    }
+  ],
+  "aa_clone_controls": [
+    {
+      "trial": 1,
+      "median_paired_ratio": 0.999201,
+      "median_paired_time_reduction_percent": -0.08,
+      "pairs": 256
+    },
+    {
+      "trial": 2,
+      "median_paired_ratio": 1.000356,
+      "median_paired_time_reduction_percent": 0.0356,
+      "pairs": 256
+    }
+  ],
+  "reverse_source_order_checks": [
+    {
+      "trial": 1,
+      "median_paired_ratio": 1.012616,
+      "median_paired_time_reduction_percent": 1.2458,
+      "pairs": 256
+    },
+    {
+      "trial": 2,
+      "median_paired_ratio": 1.014403,
+      "median_paired_time_reduction_percent": 1.4198,
+      "pairs": 256
+    }
+  ],
+  "validation": "6 cases x 2 output/workspace poison patterns, all PASS, exact repeat equality; max normalized error1.026e-5",
+  "validation_log": "results/round6_validation.txt",
+  "judge_git_blob": "6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a",
+  "previous_source_sha256": "7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06",
+  "gpu_performance_counters_collected": true,
+  "profiling": {
+    "target": "Previous round5 checkpoint, before the selected accumulator change",
+    "source_sha256": "7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06",
+    "clock_and_cache_control": "none",
+    "sm_compute_throughput_percent": 74.7,
+    "fma_active_utilization_percent": 75.7,
+    "dram_utilization_percent": 17.04,
+    "L1_hit_percent": 1.28,
+    "L2_hit_percent": 86.91,
+    "no_eligible_issue_cycles_percent": 22.31,
+    "achieved_occupancy_percent": 16.61,
+    "warps_per_sm": 7.97,
+    "local_spill_requests": 0,
+    "report": "results/round6_checkpoint.ncu-rep",
+    "stall_report": "results/round6_checkpoint_stalls.ncu-rep",
+    "note": "Replay data with uncontrolled clocks/caches; descriptive checkpoint diagnosis, not final-code profiling or an old/new timing comparison"
+  },
+  "cuda_event_diagnostics_ms": {
+    "gemm": 2.353728,
+    "fused_tail": 0.200288,
+    "finish": 0.015616,
+    "note": "Separate event diagnostic, not official end-to-end timing"
+  },
+  "rejected": [
+    "split K2 with fused merge tail: slower",
+    "gate plus GEMM row-fragment stats and grouped normalization: slower",
+    "alternative warp geometries: no repeatable gain",
+    "4x4/2x2 FMA traversals: slower or marginal",
+    "row-major column traversal: initial gain not reproduced",
+    "asynchronous B and staggered A hybrid prefetch: slower",
+    "L1/L2 cache prefetch: slower",
+    "streamed A operands / higher occupancy: slower",
+    "operand swapping alone: no gain"
+  ],
+  "selected_math": "FP32 fmaf, expf and regular division; no fast-math, lower precision, compute libraries or cached answers",
+  "methodology_note": "Report median of per-pair ratios for drift resistance; ratio of separately computed medians is also retained and is a different statistic."
+}
