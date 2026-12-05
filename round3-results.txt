@@ -1,0 +1,43 @@
+Round 3 verified CUDA optimization, 2026-12-05
+
+GPU: RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB
+Power: external AC connected, Windows Best Performance confirmed.
+Compiler: CUDA12.8.61, -O3 -std=c++17 -arch=sm_120 -lineinfo, no fast-math.
+
+New matrix kernel:64x128x16 tiles,128threads,8x8FP32 accumulators/thread.
+Explicit float4 shared loads into two register fragments overlap next-K
+loads with current-K FMA work. Fifteen pipeline steps are fully unrolled.
+Same arithmetic order and unchanged tail formulas as previous version.
+128registers/thread,12KiBshared/block,zero spills.68MiBworkspace.
+No TF32,FP16,Tensor Cores,compute libraries,reference calls,or cached answers.
+
+Controlled comparison: same process, alternating old/new execution order,
+32pairs per trial. Previous source is retained as experiments/checkpoint_v3.cu.
+Trial1: old 3.983000ms, new 3.683400ms, time reduction 7.52%
+Trial2: old 4.622900ms, new 4.278400ms, time reduction 7.45%
+Trial3: old 4.042000ms, new 3.795200ms, time reduction 6.11%
+
+Official unchanged harness, each timing a median of10:
+Trial1: baseline 28.073ms, new 3.183ms, 8.82x, PASS
+Trial2: baseline 33.261ms, new 3.257ms, 10.21x, PASS
+Trial3: baseline 28.588ms, new 3.434ms, 8.33x, PASS
+
+Validation: seeds7/2026,zeroX,zeroW,bias+/-80,small values. All6cases
+passed2independent poisoning patterns; repeated outputs identical.
+The final source retains expf and IEEE FP32 division (no approximate
+transcendental or division intrinsics adopted in this round).
+judge.cuh byte-identical to upstream blob6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a.
+
+The 12.2x target has not been reached. Results vary with laptop operating
+conditions; controlled comparison is more informative than peak speedup.
+
+Portable Windows build (x64 Native Tools Command Prompt):
+nvcc -O3 -std=c++17 -arch=native -lineinfo -Xcompiler /wd4819 -o main.exe main.cu
+
+Local workspace shortcuts (scripts are local supporting files):
+Build: .\scripts\build.ps1
+Run: .\build\main.exe
+Validation: .\scripts\build.ps1 -Source scripts/validate.cu -Output build/validate.exe
+Then .\build\validate.exe
+
+SourceSHA256: 07a5f0407cab5d647b451616f4a44a6b1631d9b47178ee54cc9cd39aa06f638d
