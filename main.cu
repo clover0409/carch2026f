@@ -2,6 +2,8 @@
 // Sources: course starter/tutorial https://github.com/hyuaisl/carch2026f
 // NVIDIA CUDA C++ Programming Guide: shared memory and warp shuffle intrinsics.
 // https://docs.nvidia.com/cuda/archive/12.8.0/cuda-c-programming-guide/
+// NVIDIA CUDA C++ Best Practices Guide: data reuse and register allocation.
+// https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/
 // AI assistance: OpenAI Codex, implementation and experiment automation,
 // 2026-12-05. No external compute libraries or reduced precision arithmetic.
 #include "judge.cuh"
@@ -35,11 +37,12 @@ __device__ __forceinline__ GemmFragment load_gemm_fragment(
     return f;
 }
 
-__device__ __forceinline__ void update_gemm(float (&acc)[TM][TN], const GemmFragment& f) {
+// Traverse independent outputs by column to reuse each B value across 16 rows.
+__device__ __forceinline__ void update_gemm(float (&acc)[TN][TM], const GemmFragment& f) {
     #pragma unroll
-    for (int i = 0; i < TM; ++i) {
+    for (int j = 0; j < TN; ++j) {
         #pragma unroll
-        for (int j = 0; j < TN; ++j) acc[i][j] = fmaf(f.a[i], f.b[j], acc[i][j]);
+        for (int i = 0; i < TM; ++i) acc[j][i] = fmaf(f.a[i], f.b[j], acc[j][i]);
     }
 }
 
@@ -59,7 +62,7 @@ __global__ __launch_bounds__(Threads, 2) void matmul(const float* __restrict__ X
     const int tr = (warp / (BN / (TN * 8))) * (TM * 4) + (lane / 8) * 4;
     const int tc = (warp % (BN / (TN * 8))) * (TN * 8) + (lane % 8) * 4;
     const int row0 = blockIdx.y * BM, col0 = blockIdx.x * BN;
-    float acc[TM][TN] = {};
+    float acc[TN][TM] = {};
     for (int base = 0; base < D; base += BK) {
         #pragma unroll
         for (int q = tid; q < BM * BK / 4; q += Threads) {
@@ -94,8 +97,8 @@ __global__ __launch_bounds__(Threads, 2) void matmul(const float* __restrict__ X
             int row = row0 + tr + i / 4 * 16 + i % 4;
             int col = col0 + tc + j / 4 * 32;
             float4 v;
-            v.x = acc[i][j]; v.y = acc[i][j + 1];
-            v.z = acc[i][j + 2]; v.w = acc[i][j + 3];
+            v.x = acc[j][i]; v.y = acc[j + 1][i];
+            v.z = acc[j + 2][i]; v.w = acc[j + 3][i];
             *reinterpret_cast<float4*>(Y + row * D + col) = v;
         }
     }
