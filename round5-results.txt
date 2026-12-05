@@ -1,0 +1,67 @@
+Round 5 verified CUDA optimization, 2026-12-05
+
+GPU: RTX 5070 Laptop GPU, sm_120, 36 SMs, 8 GiB.
+Computer: HP OMEN Gaming Laptop 16-ap0xxx.
+Power: external AC connected, Windows Best Performance confirmed.
+GPU ceiling remained 65 W for these tests. The driver reports 80 W as its
+default, but rejected an 80 W restoration as unsupported in the current scope.
+No driver clock or security settings were changed.
+Compiler: CUDA 12.8.61, -O3 -std=c++17 -arch=sm_120 -lineinfo, no fast-math.
+
+Selected change: enlarge each thread's register tile from 8x8 to 16x8,
+and the block output tile from 64x128 to 128x128. Four warps still cooperate
+in each block. The larger tile reuses each B fragment across twice as many
+output rows. Explicit warp/lane bit mapping avoids unnecessary signed
+thread-index arithmetic. Keep the XOR8 shared A layout and two-fragment
+shared-to-register pipeline, with fifteen K steps fully unrolled.
+Final compiled GEMM: 217 registers/thread, 16 KiB shared, zero spills.
+launch_bounds(128,2). Three kernels, 68 MiB workspace.
+FP32 fmaf, expf and regular division remain in the final source.
+
+Controlled comparison: same process, alternating old/new execution order,
+32 pairs per trial. Previous source: experiments/checkpoint_v5.cu (round4).
+Trial 1: old 3.631000 ms, new 3.490600 ms, time reduction 3.87%.
+Trial 2: old 3.753300 ms, new 3.600800 ms, time reduction 4.06%.
+Trial 3: old 4.106300 ms, new 3.933900 ms, time reduction 4.20%.
+
+Official unchanged harness, each timing a median of 10:
+Trial 1: baseline 29.581 ms, new 2.686 ms, 11.01x, PASS.
+Trial 2: baseline 29.815 ms, new 3.184 ms, 9.37x, PASS.
+Trial 3: baseline 28.867 ms, new 2.821 ms, 10.23x, PASS.
+Median of the three optimized timings: 2.821 ms.
+The 12.2x target was not reached in these runs. Laptop power/frequency
+variation changes the absolute result; paired tests isolate this code change.
+
+Validation: seeds 7/2026, zero X, zero W, bias +/-80, small values.
+All 6 cases passed both independent output/workspace poison patterns.
+Repeated outputs were identical; largest normalized error 1.026e-5
+against tolerance 1e-3. The official harness passed all three runs.
+judge.cuh is byte-identical to upstream.
+
+Separate CUDA event diagnostics (not official end-to-end timings):
+GEMM 2.356288 ms; fused tail 0.204608 ms; finish 0.016128 ms.
+
+Additional candidates were tested: BK8/BK32 with matched XOR layouts;
+staggered and full global-tile prefetch; warp-per-row exact-FP32 tail;
+GEMM gate epilogues; complete-row fused GEMM; 8x16 register tiles;
+96/160/192-row tiles with boundary guards; partial K unroll;
+three-block register limits; and selective FP32 exponent intrinsics.
+None consistently beat the selected configuration as a combined pipeline.
+Intermediate experimental timings do not describe the final binary.
+
+No Nsight hardware counters were collected. The one-time administrator
+launch returned Windows user-cancelled. No controllable UAC window was
+available. The preinstalled OMEN interface was launched, but its window
+activation timed out; no OEM performance mode was changed.
+
+No compute libraries, TF32, FP16, Tensor Cores, reference calls in run(),
+cached answers, CUDA Graphs, or approximate math intrinsics are used.
+Sources and OpenAI Codex assistance are disclosed in main.cu.
+
+Build (x64 Native Tools Command Prompt for VS):
+nvcc -O3 -std=c++17 -arch=native -lineinfo -Xcompiler /wd4819 -o main.exe main.cu
+
+Source SHA256: 7d256fb33f97e2f05e4d01d311988794f394a79cf9bfd8914092321c9d5c4f06
+Source Git blob: 98be842e5059527f6b14a83aba4b2ea4d064b8f9
+Binary SHA256: a3c7a40651054fffe5542fa92efa14df8e4720d1552a8202b99ba68794d315ed
+judge.cuh Git blob: 6d2ef0ff6d5b1ca72ef6c99b2f174fe123b6fd9a
